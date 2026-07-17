@@ -1,0 +1,95 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Invoice {
+  id                String        @id @default(uuid())
+  invoiceNumber     String        @unique
+  invoiceDate       DateTime
+  items             InvoiceItem[]
+  totalAmount       Int
+  totalTax          Int
+  outstandingAmount Int
+  status            InvoiceStatus
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  payments          Payment[]
+}
+
+model InvoiceItem {
+  id          String  @id @default(uuid())
+  description String
+  quantity    Int
+  unitPrice   Int
+  lineTotal   Int
+  taxRate     Decimal @default(0.07) // 7% GST
+  taxAmount   Int
+  invoice     Invoice @relation(fields: [invoiceId], references: [id])
+  invoiceId   String
+}
+
+enum InvoiceStatus {
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Payment {
+  id              String        @id @default(uuid())
+  invoiceId       String
+  invoice         Invoice       @relation(fields: [invoiceId], references: [id])
+  paymentMethod   PaymentMethod
+  amount          Int
+  paymentDate     DateTime
+  referenceNumber String
+  status          PaymentStatus
+  receipts        Receipt[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PAID
+  PARTIALLY_PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Receipt {
+  id               String        @id @default(uuid())
+  paymentId        String
+  payment          Payment       @relation(fields: [paymentId], references: [id])
+  receiptNumber    String
+  receiptDate      DateTime
+  totalPaid        Int
+  remainingBalance Int
+  items            ReceiptItem[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+}
+
+// Not sure yet
+model ReceiptItem {
+  id            String   @id @default(uuid())
+  receiptId     String
+  amountApplied Int
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  receipt       Receipt  @relation(fields: [receiptId], references: [id])
+}
